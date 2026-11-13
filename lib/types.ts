@@ -1,0 +1,27 @@
+export type RideStatus = 'OPERATING' | 'DOWN' | 'CLOSED' | 'REFURBISHMENT'
+
+export type ForecastPoint = {
+  /** epoch milliseconds */
+  time: number
+  waitMinutes: number
+}
+
+export type Ride = {
+  id: string
+  name: string
+  status: RideStatus
+  /** Current standby wait in minutes, or null when the park isn't reporting one. */
+  waitMinutes: number | null
+  lat: number
+  lng: number
+  forecast: ForecastPoint[]
+}
+
+export type ParkData = {
+  parkId: string
+  name: string
+  timezone: string
+  entrance: { lat: number; lng: number }
+  rides: Ride[]
+  updatedAt: string
+}
