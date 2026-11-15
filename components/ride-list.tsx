@@ -1,13 +1,16 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, Search } from 'lucide-react'
+import { Check, MapPin, Search } from 'lucide-react'
 import type { Ride } from '@/lib/types'
+import { RIDE_TYPE_LABEL, type RideType } from '@/lib/ride-type'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { WaitBadge, isRideable } from '@/components/wait-badge'
 
-type SortKey = 'wait-asc' | 'wait-desc' | 'name'
+type SortKey = 'wait-asc' | 'wait-desc' | 'name' | 'type'
+
+const ROW_COLUMNS = 'grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_10rem_auto]'
 
 export function RideList({
   rides,
@@ -16,6 +19,7 @@ export function RideList({
   onToggle,
   onSelectAllOpen,
   onClear,
+  onShowOnMap,
 }: {
   rides: Ride[]
   selected: string[]
@@ -23,23 +27,38 @@ export function RideList({
   onToggle: (id: string) => void
   onSelectAllOpen: () => void
   onClear: () => void
+  onShowOnMap: (id: string) => void
 }) {
   const [sort, setSort] = useState<SortKey>('wait-desc')
   const [query, setQuery] = useState('')
+  const [typeFilter, setTypeFilter] = useState<RideType | 'all'>('all')
+
+  const typesPresent = useMemo(() => {
+    const set = new Set(rides.map((r) => r.type))
+    return (Object.keys(RIDE_TYPE_LABEL) as RideType[]).filter((t) => set.has(t))
+  }, [rides])
+
+  // A park switch can leave a stale filter that has no rides; fall back to all.
+  const activeType = typeFilter !== 'all' && typesPresent.includes(typeFilter) ? typeFilter : 'all'
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const filtered = rides.filter((r) => !q || r.name.toLowerCase().includes(q))
+    const filtered = rides.filter(
+      (r) => (!q || r.name.toLowerCase().includes(q)) && (activeType === 'all' || r.type === activeType),
+    )
     return filtered.sort((a, b) => {
       const aOpen = isRideable(a)
       const bOpen = isRideable(b)
       if (aOpen !== bOpen) return aOpen ? -1 : 1
       if (sort === 'name') return a.name.localeCompare(b.name)
+      if (sort === 'type') {
+        return RIDE_TYPE_LABEL[a.type].localeCompare(RIDE_TYPE_LABEL[b.type]) || a.name.localeCompare(b.name)
+      }
       const aw = a.waitMinutes ?? -1
       const bw = b.waitMinutes ?? -1
       return sort === 'wait-asc' ? aw - bw : bw - aw
     })
-  }, [rides, sort, query])
+  }, [rides, sort, query, activeType])
 
   return (
     <section aria-labelledby="rides-heading" className="flex flex-col gap-3">
@@ -69,69 +88,122 @@ export function RideList({
             className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </label>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="shrink-0">Sort</span>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
-          >
-            <option value="wait-desc">Longest wait</option>
-            <option value="wait-asc">Shortest wait</option>
-            <option value="name">A to Z</option>
-          </select>
-        </label>
+        <div className="flex gap-2">
+          <label className="flex-1 sm:flex-none">
+            <span className="sr-only">Filter by ride type</span>
+            <select
+              value={activeType}
+              onChange={(e) => setTypeFilter(e.target.value as RideType | 'all')}
+              className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="all">All types</option>
+              {typesPresent.map((t) => (
+                <option key={t} value={t}>
+                  {RIDE_TYPE_LABEL[t]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex-1 sm:flex-none">
+            <span className="sr-only">Sort rides</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+              className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="wait-desc">Longest wait</option>
+              <option value="wait-asc">Shortest wait</option>
+              <option value="type">By type</option>
+              <option value="name">A to Z</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       {visible.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No rides match that search.
+          No rides match those filters.
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {visible.map((ride) => {
-            const isSelected = selected.includes(ride.id)
-            const isDone = ridden.includes(ride.id)
-            const open = isRideable(ride)
-            return (
-              <li key={ride.id}>
-                <label
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                    open ? 'cursor-pointer hover:border-primary/50' : 'cursor-not-allowed opacity-60',
-                    isSelected && open ? 'border-primary bg-primary/5' : 'border-border',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="peer sr-only"
-                    checked={isSelected && open}
-                    disabled={!open}
-                    onChange={() => onToggle(ride.id)}
-                  />
-                  <span
-                    aria-hidden="true"
+        <div className="flex flex-col gap-2">
+          <div
+            aria-hidden="true"
+            className={cn(
+              'hidden gap-3 px-3 pr-14 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:grid',
+              ROW_COLUMNS,
+            )}
+          >
+            <span className="w-6" />
+            <span>Ride</span>
+            <span>Type</span>
+            <span className="min-w-16 text-center">Wait</span>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {visible.map((ride) => {
+              const isSelected = selected.includes(ride.id)
+              const isDone = ridden.includes(ride.id)
+              const open = isRideable(ride)
+              return (
+                <li key={ride.id} className="flex items-stretch gap-2">
+                  <label
                     className={cn(
-                      'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
-                      isSelected && open
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-input bg-background text-transparent',
+                      'grid min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
+                      ROW_COLUMNS,
+                      open ? 'cursor-pointer hover:border-primary/50' : 'cursor-not-allowed opacity-60',
+                      isSelected && open ? 'border-primary bg-primary/5' : 'border-border',
                     )}
                   >
-                    <Check className="size-4" strokeWidth={3} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{ride.name}</span>
-                    {isDone && (
-                      <span className="text-xs font-medium text-muted-foreground">Ridden already</span>
-                    )}
-                  </span>
-                  <WaitBadge ride={ride} />
-                </label>
-              </li>
-            )
-          })}
-        </ul>
+                    <input
+                      type="checkbox"
+                      className="peer sr-only"
+                      checked={isSelected && open}
+                      disabled={!open}
+                      onChange={() => onToggle(ride.id)}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
+                        isSelected && open
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-input bg-background text-transparent',
+                      )}
+                    >
+                      <Check className="size-4" strokeWidth={3} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{ride.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground sm:hidden">
+                        {RIDE_TYPE_LABEL[ride.type]}
+                        {isDone && ' · Ridden already'}
+                      </span>
+                      {isDone && (
+                        <span className="hidden text-xs font-medium text-muted-foreground sm:block">
+                          Ridden already
+                        </span>
+                      )}
+                    </span>
+                    <span className="hidden sm:block">
+                      <span className="inline-block rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
+                        {RIDE_TYPE_LABEL[ride.type]}
+                      </span>
+                    </span>
+                    <WaitBadge ride={ride} />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => onShowOnMap(ride.id)}
+                    aria-label={`Show ${ride.name} on the map`}
+                    title="Show on map"
+                    className="flex w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <MapPin className="size-5" aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
     </section>
   )

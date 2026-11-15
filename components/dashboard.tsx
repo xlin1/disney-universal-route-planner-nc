@@ -1,8 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import useSWR from 'swr'
-import { RefreshCw } from 'lucide-react'
+import { List, Map as MapIcon, RefreshCw } from 'lucide-react'
 import { PARKS } from '@/lib/parks'
 import type { ParkData } from '@/lib/types'
 import { optimizeRoute, simulate } from '@/lib/route'
@@ -12,6 +13,12 @@ import { ParkSwitcher } from '@/components/park-switcher'
 import { RideList } from '@/components/ride-list'
 import { RoutePlan } from '@/components/route-plan'
 import { isRideable } from '@/components/wait-badge'
+
+// Leaflet touches `window`, so the map only loads in the browser.
+const ParkMap = dynamic(() => import('@/components/park-map'), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-muted" aria-label="Loading map" />,
+})
 
 const fetcher = async (url: string): Promise<ParkData> => {
   const res = await fetch(url)
@@ -24,6 +31,8 @@ type PerPark = Record<string, string[]>
 export function Dashboard() {
   const [parkId, setParkId] = useState(PARKS[0].id)
   const [view, setView] = useState<'rides' | 'route'>('rides')
+  const [layout, setLayout] = useState<'list' | 'map'>('list')
+  const [focusId, setFocusId] = useState<string | null>(null)
   // Selection order is kept so we can show how much the optimized route saves.
   const [selection, setSelection] = useState<PerPark>({})
   const [riddenMap, setRiddenMap] = useState<PerPark>({})
@@ -77,6 +86,7 @@ export function Dashboard() {
     return {
       plan,
       checkedOrderTotal,
+      start,
       startLabel,
       nowMs,
       skipped,
@@ -107,6 +117,7 @@ export function Dashboard() {
           onChange={(id) => {
             setParkId(id)
             setView('rides')
+            setFocusId(null)
           }}
         />
       </header>
@@ -192,19 +203,76 @@ export function Dashboard() {
         </div>
       ) : (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-          <div className={cn(view === 'rides' ? 'block' : 'hidden', 'lg:block')}>
-            <RideList
-              rides={data.rides}
-              selected={selected}
-              ridden={ridden}
-              onToggle={toggle}
-              onSelectAllOpen={() =>
-                update(setSelection, () =>
-                  data.rides.filter((r) => isRideable(r) && !ridden.includes(r.id)).map((r) => r.id),
-                )
-              }
-              onClear={() => update(setSelection, () => [])}
-            />
+          <div className={cn(view === 'rides' ? 'flex' : 'hidden', 'flex-col gap-4 lg:flex')}>
+            <div
+              className="grid grid-cols-2 gap-1 self-start rounded-xl border border-border bg-card p-1"
+              role="group"
+              aria-label="Rides display"
+            >
+              {(
+                [
+                  ['list', 'List', List],
+                  ['map', 'Map', MapIcon],
+                ] as const
+              ).map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={layout === key}
+                  onClick={() => setLayout(key)}
+                  className={cn(
+                    'inline-flex items-center justify-center gap-2 rounded-lg px-5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                    layout === key
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {layout === 'list' ? (
+              <RideList
+                rides={data.rides}
+                selected={selected}
+                ridden={ridden}
+                onToggle={toggle}
+                onSelectAllOpen={() =>
+                  update(setSelection, () =>
+                    data.rides.filter((r) => isRideable(r) && !ridden.includes(r.id)).map((r) => r.id),
+                  )
+                }
+                onClear={() => update(setSelection, () => [])}
+                onShowOnMap={(id) => {
+                  setFocusId(id)
+                  setLayout('map')
+                }}
+              />
+            ) : (
+              <section aria-labelledby="map-heading" className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <h2 id="map-heading" className="font-display text-xl font-semibold">
+                    Park map
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Bubbles show the current wait. Tap one to add it to your route.
+                  </p>
+                </div>
+                <div className="isolate h-[28rem] overflow-hidden rounded-2xl border border-border lg:h-[36rem]">
+                  <ParkMap
+                    key={parkId}
+                    rides={data.rides}
+                    selected={selected}
+                    routeIds={computed.plan?.stops.map((s) => s.ride.id) ?? []}
+                    start={computed.start}
+                    focusId={focusId}
+                    onToggle={toggle}
+                  />
+                </div>
+              </section>
+            )}
           </div>
           <div className={cn(view === 'route' ? 'block' : 'hidden', 'lg:sticky lg:top-6 lg:block')}>
             <RoutePlan

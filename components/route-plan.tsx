@@ -4,6 +4,7 @@ import { Footprints, Hourglass, RotateCcw, Check } from 'lucide-react'
 import type { Plan } from '@/lib/route'
 import type { Ride } from '@/lib/types'
 import { formatClock, formatDuration } from '@/lib/format'
+import { RIDE_TYPE_LABEL } from '@/lib/ride-type'
 import { Button } from '@/components/ui/button'
 
 export function RoutePlan({
@@ -60,7 +61,7 @@ export function RoutePlan({
             <p className="mt-1 text-sm text-primary-foreground/80">
               {plan.stops.length} {plan.stops.length === 1 ? 'ride' : 'rides'} in{' '}
               {formatDuration(plan.totalMin)}
-              {saved >= 3 && <> , about {saved} min faster than the order you checked them in</>}
+              {saved >= 3 && `, about ${saved} min faster than the order you checked them in`}
             </p>
           </div>
 
@@ -76,6 +77,7 @@ export function RoutePlan({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-balance">{stop.ride.name}</p>
+                    <p className="text-xs text-muted-foreground">{RIDE_TYPE_LABEL[stop.ride.type]}</p>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Footprints className="size-3.5" aria-hidden="true" />

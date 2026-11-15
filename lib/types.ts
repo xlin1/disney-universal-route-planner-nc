@@ -1,3 +1,5 @@
+import type { RideType } from './ride-type'
+
 export type RideStatus = 'OPERATING' | 'DOWN' | 'CLOSED' | 'REFURBISHMENT'
 
 export type ForecastPoint = {
@@ -9,6 +11,7 @@ export type ForecastPoint = {
 export type Ride = {
   id: string
   name: string
+  type: RideType
   status: RideStatus
   /** Current standby wait in minutes, or null when the park isn't reporting one. */
   waitMinutes: number | null

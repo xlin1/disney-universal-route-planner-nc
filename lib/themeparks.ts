@@ -1,4 +1,5 @@
 import 'server-only'
+import { classifyRide } from './ride-type'
 import type { ForecastPoint, ParkData, Ride, RideStatus } from './types'
 
 const BASE = 'https://api.themeparks.wiki/v1'
@@ -61,6 +62,7 @@ export async function fetchPark(parkId: string): Promise<ParkData> {
     rides.push({
       id: item.id,
       name: item.name,
+      type: classifyRide(item.name),
       status: normalizeStatus(item.status),
       waitMinutes: item.queue?.STANDBY?.waitTime ?? null,
       lat: loc.lat,
