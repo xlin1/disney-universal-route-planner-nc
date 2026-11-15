@@ -150,7 +150,7 @@ export function RideList({
                       'grid min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
                       ROW_COLUMNS,
                       open ? 'cursor-pointer hover:border-primary/50' : 'cursor-not-allowed opacity-60',
-                      isSelected && open ? 'border-primary bg-primary/5' : 'border-border',
+                      isSelected && open ? 'border-primary bg-secondary' : 'border-border',
                     )}
                   >
                     <input
@@ -184,7 +184,7 @@ export function RideList({
                       )}
                     </span>
                     <span className="hidden sm:block">
-                      <span className="inline-block rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
+                      <span className="inline-block rounded-md bg-accent px-2 py-1 text-xs font-medium text-accent-foreground">
                         {RIDE_TYPE_LABEL[ride.type]}
                       </span>
                     </span>

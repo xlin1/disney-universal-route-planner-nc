@@ -223,7 +223,7 @@ export function Dashboard() {
                   className={cn(
                     'inline-flex items-center justify-center gap-2 rounded-lg px-5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
                     layout === key
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-secondary text-secondary-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
