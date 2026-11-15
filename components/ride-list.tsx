@@ -67,10 +67,23 @@ export function RideList({
           Pick your rides
         </h2>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={onSelectAllOpen}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="max-sm:min-h-11 max-sm:px-4"
+            onClick={onSelectAllOpen}
+          >
             Select all open
           </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={onClear} disabled={selected.length === 0}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="max-sm:min-h-11 max-sm:px-4"
+            onClick={onClear}
+            disabled={selected.length === 0}
+          >
             Clear
           </Button>
         </div>
@@ -85,7 +98,7 @@ export function RideList({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search rides"
-            className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:text-sm"
           />
         </label>
         <div className="flex gap-2">
@@ -94,7 +107,7 @@ export function RideList({
             <select
               value={activeType}
               onChange={(e) => setTypeFilter(e.target.value as RideType | 'all')}
-              className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:text-sm"
             >
               <option value="all">All types</option>
               {typesPresent.map((t) => (
@@ -109,7 +122,7 @@ export function RideList({
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:text-sm"
             >
               <option value="wait-desc">Longest wait</option>
               <option value="wait-asc">Shortest wait</option>
@@ -172,7 +185,7 @@ export function RideList({
                       <Check className="size-4" strokeWidth={3} />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{ride.name}</span>
+                      <span className="line-clamp-2 text-sm font-medium sm:line-clamp-1">{ride.name}</span>
                       <span className="block truncate text-xs text-muted-foreground sm:hidden">
                         {RIDE_TYPE_LABEL[ride.type]}
                         {isDone && ' · Ridden already'}
