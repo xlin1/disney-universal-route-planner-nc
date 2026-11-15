@@ -52,6 +52,8 @@ export function expectedWait(ride: Ride, offsetMin: number, nowMs: number) {
   }
   // Ignore a forecast point that is more than 2h from our arrival time.
   if (Math.abs(best.time - target) > 2 * 3_600_000) return live
+  // A forecast of 0 usually means "park is closed by then", not "no line"; don't plan around it.
+  if (best.waitMinutes <= 0) return live
   return best.waitMinutes
 }
 

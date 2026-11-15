@@ -52,38 +52,38 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.972 0.01 250);
-  --foreground: oklch(0.22 0.06 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.06 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.06 265);
-  --primary: oklch(0.27 0.09 265);
-  --primary-foreground: oklch(0.985 0.005 250);
-  --secondary: oklch(0.94 0.015 250);
-  --secondary-foreground: oklch(0.27 0.09 265);
-  --muted: oklch(0.945 0.012 250);
-  --muted-foreground: oklch(0.46 0.04 260);
-  --accent: oklch(0.88 0.17 90);
-  --accent-foreground: oklch(0.22 0.06 265);
+  --background: #fffaec;
+  --foreground: #2e3a3a;
+  --card: #fffef8;
+  --card-foreground: #2e3a3a;
+  --popover: #fffef8;
+  --popover-foreground: #2e3a3a;
+  --primary: #1f5156;
+  --primary-foreground: #ffffff;
+  --secondary: #f6d5d8;
+  --secondary-foreground: #2e3a3a;
+  --muted: #f7f0dc;
+  --muted-foreground: #5f6f6d;
+  --accent: #f8e8a9;
+  --accent-foreground: #2e3a3a;
   --destructive: oklch(0.55 0.21 27);
-  --border: oklch(0.89 0.015 255);
-  --input: oklch(0.89 0.015 255);
-  --ring: oklch(0.27 0.09 265);
+  --border: #eddfc0;
+  --input: #e3d3ae;
+  --ring: #1f5156;
   --chart-1: oklch(0.62 0.15 150);
   --chart-2: oklch(0.78 0.16 80);
   --chart-3: oklch(0.55 0.21 27);
-  --chart-4: oklch(0.27 0.09 265);
-  --chart-5: oklch(0.88 0.17 90);
+  --chart-4: #1f5156;
+  --chart-5: #f8e8a9;
   --radius: 0.75rem;
-  --sidebar: oklch(0.985 0.005 250);
-  --sidebar-foreground: oklch(0.22 0.06 265);
-  --sidebar-primary: oklch(0.27 0.09 265);
-  --sidebar-primary-foreground: oklch(0.985 0.005 250);
-  --sidebar-accent: oklch(0.94 0.015 250);
-  --sidebar-accent-foreground: oklch(0.27 0.09 265);
-  --sidebar-border: oklch(0.89 0.015 255);
-  --sidebar-ring: oklch(0.27 0.09 265);
+  --sidebar: #fffef8;
+  --sidebar-foreground: #2e3a3a;
+  --sidebar-primary: #1f5156;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f6d5d8;
+  --sidebar-accent-foreground: #2e3a3a;
+  --sidebar-border: #eddfc0;
+  --sidebar-ring: #1f5156;
 }
 
 @layer base {
