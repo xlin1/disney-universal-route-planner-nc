@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import useSWR from 'swr'
 import { List, Map as MapIcon, RefreshCw } from 'lucide-react'
@@ -9,6 +9,7 @@ import type { ParkData } from '@/lib/types'
 import { optimizeRoute, simulate } from '@/lib/route'
 import { formatClock } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { MobileNav } from '@/components/mobile-nav'
 import { ParkSwitcher } from '@/components/park-switcher'
 import { RideList } from '@/components/ride-list'
 import { RoutePlan } from '@/components/route-plan'
@@ -33,6 +34,8 @@ export function Dashboard() {
   const [view, setView] = useState<'rides' | 'route'>('rides')
   const [layout, setLayout] = useState<'list' | 'map'>('list')
   const [focusId, setFocusId] = useState<string | null>(null)
+  const [mapFull, setMapFull] = useState(false)
+  const [hideClosed, setHideClosed] = useState(true)
   // Selection order is kept so we can show how much the optimized route saves.
   const [selection, setSelection] = useState<PerPark>({})
   const [riddenMap, setRiddenMap] = useState<PerPark>({})
@@ -42,6 +45,20 @@ export function Dashboard() {
     fetcher,
     { refreshInterval: 60_000, keepPreviousData: false },
   )
+
+  useEffect(() => {
+    if (!mapFull) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMapFull(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [mapFull])
 
   const selected = selection[parkId] ?? []
   const ridden = riddenMap[parkId] ?? []
@@ -100,14 +117,14 @@ export function Dashboard() {
   const planCount = computed?.plan?.stops.length ?? 0
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:py-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-28 pt-5 sm:gap-6 sm:pt-10 lg:pb-10">
       <header className="flex flex-col gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Universal and Disney, live
           </p>
-          <h1 className="font-display text-4xl font-semibold text-balance sm:text-5xl">Queue Compass</h1>
-          <p className="mt-2 max-w-xl text-pretty text-muted-foreground">
+          <h1 className="font-display text-3xl font-semibold text-balance sm:text-5xl">Queue Compass</h1>
+          <p className="mt-2 hidden max-w-xl text-pretty text-muted-foreground sm:block">
             Real standby waits, refreshed every minute. Check off what you want to ride and get the
             order that gets you off the last ride soonest.
           </p>
@@ -144,7 +161,7 @@ export function Dashboard() {
         <button
           type="button"
           onClick={() => mutate()}
-          className="ml-auto inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="-my-2 ml-auto inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <RefreshCw className={cn('size-3.5', isValidating && 'animate-spin')} aria-hidden="true" />
           {data ? `Updated ${formatClock(new Date(data.updatedAt).getTime(), data.timezone)}` : 'Updating'}
@@ -158,29 +175,6 @@ export function Dashboard() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 lg:hidden" role="tablist" aria-label="View">
-        {(
-          [
-            ['rides', `Rides${selected.length ? ` (${selected.length})` : ''}`],
-            ['route', `My route${planCount ? ` (${planCount})` : ''}`],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={view === key}
-            onClick={() => setView(key)}
-            className={cn(
-              'rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-              view === key ? 'bg-card shadow-sm' : 'text-muted-foreground',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {error && !data ? (
         <div role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center">
           <p className="font-display text-lg font-semibold">Could not load wait times</p>
@@ -190,7 +184,7 @@ export function Dashboard() {
           <button
             type="button"
             onClick={() => mutate()}
-            className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="mt-3 min-h-11 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground"
           >
             Retry
           </button>
@@ -221,7 +215,7 @@ export function Dashboard() {
                   aria-pressed={layout === key}
                   onClick={() => setLayout(key)}
                   className={cn(
-                    'inline-flex items-center justify-center gap-2 rounded-lg px-5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                    'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-6 text-sm font-medium sm:min-h-9 transition-colors focus-visible:outline-2 focus-visible:outline-ring',
                     layout === key
                       ? 'bg-secondary text-secondary-foreground'
                       : 'text-muted-foreground hover:text-foreground',
@@ -257,10 +251,16 @@ export function Dashboard() {
                     Park map
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Bubbles show the current wait. Tap one to add it to your route.
+                    Bubbles show the current wait. Tap one for details.
                   </p>
                 </div>
-                <div className="isolate h-[28rem] overflow-hidden rounded-2xl border border-border lg:h-[36rem]">
+                <div
+                  className={cn(
+                    mapFull
+                      ? 'fixed inset-0 z-50 bg-background'
+                      : 'h-[60dvh] max-h-[36rem] min-h-80 overflow-hidden rounded-2xl border border-border lg:h-[36rem]',
+                  )}
+                >
                   <ParkMap
                     key={parkId}
                     rides={data.rides}
@@ -269,6 +269,10 @@ export function Dashboard() {
                     start={computed.start}
                     focusId={focusId}
                     onToggle={toggle}
+                    fullscreen={mapFull}
+                    onToggleFullscreen={() => setMapFull((v) => !v)}
+                    hideClosed={hideClosed}
+                    onToggleHideClosed={() => setHideClosed((v) => !v)}
                   />
                 </div>
               </section>
@@ -298,6 +302,18 @@ export function Dashboard() {
         . Walking times are estimates from ride coordinates, and each ride is assumed to take about 6
         minutes. Not affiliated with Universal or Disney.
       </footer>
+
+      <MobileNav
+        view={view}
+        onChange={setView}
+        selectedCount={selected.length}
+        stopCount={planCount}
+        finishLabel={
+          data && computed?.plan
+            ? formatClock(computed.nowMs + computed.plan.totalMin * 60_000, data.timezone)
+            : null
+        }
+      />
     </div>
   )
 }

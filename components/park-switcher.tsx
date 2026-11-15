@@ -26,7 +26,7 @@ export function ParkSwitcher({
             aria-checked={active}
             onClick={() => onChange(park.id)}
             className={cn(
-              'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+              'min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors sm:min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               active
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-card text-foreground hover:border-primary/50',

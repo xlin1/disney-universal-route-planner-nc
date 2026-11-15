@@ -92,7 +92,13 @@ export function RoutePlan({
                       </span>
                     </p>
                   </div>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => onRidden(stop.ride.id)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="max-sm:min-h-11 max-sm:px-4"
+                    onClick={() => onRidden(stop.ride.id)}
+                  >
                     Rode it
                   </Button>
                 </div>
@@ -118,7 +124,7 @@ export function RoutePlan({
                 <button
                   type="button"
                   onClick={() => onUndo(ride.id)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  className="-my-2 inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <RotateCcw className="size-3" aria-hidden="true" />
                   Undo
