@@ -3,13 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import useSWR from 'swr'
-import { List, Map as MapIcon, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { PARKS } from '@/lib/parks'
 import type { ParkData } from '@/lib/types'
 import { optimizeRoute, simulate } from '@/lib/route'
 import { formatClock } from '@/lib/format'
+import { formatOpening } from '@/lib/hours'
 import { track } from '@/lib/track'
 import { cn } from '@/lib/utils'
+import { LayoutToggle } from '@/components/layout-toggle'
 import { MobileNav } from '@/components/mobile-nav'
 import { ParkSwitcher } from '@/components/park-switcher'
 import { RideList } from '@/components/ride-list'
@@ -146,13 +148,13 @@ export function Dashboard() {
   }, [routeSignature, parkId])
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-28 pt-5 sm:gap-6 sm:pt-10 lg:pb-10">
-      <header className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pb-20 pt-3 sm:gap-6 sm:pt-10 lg:pb-10">
+      <header className="flex flex-col gap-3 sm:gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:block">
             Universal and Disney, live
           </p>
-          <h1 className="font-display text-3xl font-semibold text-balance sm:text-5xl">Queue Compass</h1>
+          <h1 className="font-display text-2xl font-semibold text-balance sm:text-5xl">Queue Compass</h1>
           <p className="mt-2 hidden max-w-xl text-pretty text-muted-foreground sm:block">
             Real standby waits, refreshed every minute. Check off what you want to ride and get the
             order that gets you off the last ride soonest.
@@ -170,27 +172,39 @@ export function Dashboard() {
       </header>
 
       <div
-        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-border bg-card px-4 py-3 text-sm"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-border bg-card px-3 py-2 text-xs sm:gap-x-6 sm:gap-y-2 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm"
         aria-live="polite"
       >
-        <span className="font-display text-base font-semibold">{park.name}</span>
+        <span className="hidden font-display text-base font-semibold sm:inline">{park.name}</span>
         {computed && data && (
           <>
             <span className="text-muted-foreground">
-              <span className="font-semibold tabular-nums text-foreground">{computed.openCount}</span> rides
-              running
+              <span className="font-semibold tabular-nums text-foreground">{computed.openCount}</span>
+              <span className="sm:hidden"> running</span>
+              <span className="hidden sm:inline"> rides running</span>
             </span>
-            {data.closesAt !== null && (
-              <span className="text-muted-foreground">
-                Closes{' '}
-                <span className="font-semibold tabular-nums text-foreground">
-                  {formatClock(data.closesAt, data.timezone)}
-                </span>
-              </span>
-            )}
+            <span className="text-muted-foreground max-sm:order-last max-sm:basis-full">
+              {data.closesAt !== null ? (
+                <>
+                  Closes{' '}
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatClock(data.closesAt, data.timezone)}
+                  </span>
+                </>
+              ) : data.opensAt !== null ? (
+                <>
+                  Closed, opens{' '}
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {formatOpening(data.opensAt, new Date(data.updatedAt).getTime(), data.timezone)}
+                  </span>
+                </>
+              ) : (
+                'Hours unavailable'
+              )}
+            </span>
             {computed.avgWait !== null && (
               <span className="text-muted-foreground">
-                Avg wait{' '}
+                Avg<span className="hidden sm:inline"> wait</span>{' '}
                 <span className="font-semibold tabular-nums text-foreground">{computed.avgWait} min</span>
               </span>
             )}
@@ -199,17 +213,25 @@ export function Dashboard() {
         <button
           type="button"
           onClick={() => mutate()}
-          className="-my-2 ml-auto inline-flex min-h-11 items-center gap-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="-my-2 ml-auto inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <RefreshCw className={cn('size-3.5', isValidating && 'animate-spin')} aria-hidden="true" />
-          {data ? `Updated ${formatClock(new Date(data.updatedAt).getTime(), data.timezone)}` : 'Updating'}
+          {data ? (
+            <>
+              <span className="hidden sm:inline">Updated </span>
+              {formatClock(new Date(data.updatedAt).getTime(), data.timezone)}
+            </>
+          ) : (
+            'Updating'
+          )}
         </button>
       </div>
 
       {computed && computed.openCount === 0 && (
-        <p role="status" className="rounded-xl border border-accent bg-accent/30 p-3 text-sm text-pretty">
-          No rides are reporting as running at {park.name} right now, so it is probably closed. Live
-          waits and routes will appear here as soon as the park opens.
+        <p role="status" className="rounded-xl border border-accent bg-accent/30 p-2.5 text-xs text-pretty sm:p-3 sm:text-sm">
+          No rides are running at {park.name} right now
+          {data?.opensAt ? `, and it opens ${formatOpening(data.opensAt, Date.now(), data.timezone)}` : ''}. Live
+          waits and routes appear here as soon as the park opens.
         </p>
       )}
 
@@ -236,37 +258,11 @@ export function Dashboard() {
       ) : (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <div className={cn(view === 'rides' ? 'flex' : 'hidden', 'flex-col gap-4 lg:flex')}>
-            <div
-              className="grid grid-cols-2 gap-1 self-start rounded-xl border border-border bg-card p-1"
-              role="group"
-              aria-label="Rides display"
-            >
-              {(
-                [
-                  ['list', 'List', List],
-                  ['map', 'Map', MapIcon],
-                ] as const
-              ).map(([key, label, Icon]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={layout === key}
-                  onClick={() => setLayout(key)}
-                  className={cn(
-                    'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-6 text-sm font-medium sm:min-h-9 transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                    layout === key
-                      ? 'bg-secondary text-secondary-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
-            </div>
+            <LayoutToggle value={layout} onChange={setLayout} className="hidden sm:grid" />
 
             {layout === 'list' ? (
               <RideList
+                leading={<LayoutToggle value={layout} onChange={setLayout} className="sm:hidden" />}
                 parkId={parkId}
                 timezone={data.timezone}
                 rides={data.rides}
@@ -285,12 +281,13 @@ export function Dashboard() {
                 }}
               />
             ) : (
-              <section aria-labelledby="map-heading" className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <h2 id="map-heading" className="font-display text-xl font-semibold">
+              <section aria-labelledby="map-heading" className="flex flex-col gap-2 sm:gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:items-baseline">
+                  <LayoutToggle value={layout} onChange={setLayout} className="sm:hidden" />
+                  <h2 id="map-heading" className="sr-only font-display text-xl font-semibold sm:not-sr-only">
                     Park map
                   </h2>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground max-sm:flex-1 max-sm:text-right max-sm:leading-tight">
                     Bubbles show the current wait. Tap one for details.
                   </p>
                 </div>
@@ -298,7 +295,7 @@ export function Dashboard() {
                   className={cn(
                     mapFull
                       ? 'fixed inset-0 z-50 bg-background'
-                      : 'h-[60dvh] max-h-[36rem] min-h-80 overflow-hidden rounded-2xl border border-border lg:h-[36rem]',
+                      : 'h-[calc(100dvh-14rem)] max-h-[36rem] min-h-72 overflow-hidden rounded-2xl border border-border sm:h-[60dvh] sm:min-h-80 lg:h-[36rem]',
                   )}
                 >
                   <ParkMap

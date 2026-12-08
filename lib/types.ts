@@ -28,5 +28,7 @@ export type ParkData = {
   rides: Ride[]
   /** Today's closing time in epoch ms, or null when the park is not in its operating window or hours are unknown. */
   closesAt: number | null
+  /** Next opening time in epoch ms when the park is not open right now, or null. */
+  opensAt: number | null
   updatedAt: string
 }

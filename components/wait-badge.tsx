@@ -7,7 +7,7 @@ export function isRideable(ride: Ride) {
 
 export function WaitBadge({ ride, className }: { ride: Ride; className?: string }) {
   const base =
-    'inline-flex min-w-16 flex-col items-center justify-center rounded-lg px-2 py-1 leading-none tabular-nums'
+    'inline-flex min-w-12 flex-col items-center justify-center rounded-lg px-1.5 py-1 leading-none tabular-nums sm:min-w-16 sm:px-2'
 
   if (!isRideable(ride)) {
     const label = ride.status === 'DOWN' ? 'Down' : ride.status === 'REFURBISHMENT' ? 'Refurb' : 'Closed'
@@ -21,7 +21,7 @@ export function WaitBadge({ ride, className }: { ride: Ride; className?: string 
   if (ride.waitMinutes === null) {
     return (
       <span className={cn(base, 'bg-muted text-muted-foreground', className)}>
-        <span className="text-lg font-semibold">--</span>
+        <span className="text-base font-semibold sm:text-lg">--</span>
         <span className="text-[11px]">no data</span>
       </span>
     )
@@ -36,7 +36,7 @@ export function WaitBadge({ ride, className }: { ride: Ride; className?: string 
 
   return (
     <span className={cn(base, tone, className)}>
-      <span className="text-lg font-semibold">{ride.waitMinutes}</span>
+      <span className="text-base font-semibold sm:text-lg">{ride.waitMinutes}</span>
       <span className="text-[11px]">min</span>
     </span>
   )
