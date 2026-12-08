@@ -61,9 +61,9 @@ export function RoutePlan({
         </div>
       ) : (
         <>
-          <div className="rounded-2xl bg-primary p-4 text-primary-foreground">
+          <div className="rounded-2xl bg-primary p-3 text-primary-foreground sm:p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-accent">Estimated finish</p>
-            <p className="font-display text-3xl font-semibold tabular-nums">
+            <p className="font-display text-2xl font-semibold tabular-nums sm:text-3xl">
               {formatClock(nowMs + plan.totalMin * 60_000, timezone)}
             </p>
             <p className="mt-1 text-sm text-primary-foreground/80">
@@ -97,7 +97,7 @@ export function RoutePlan({
               Start: {startLabel}
             </li>
             {plan.stops.map((stop, i) => (
-              <li key={stop.ride.id} className="rounded-xl border border-border bg-card p-3">
+              <li key={stop.ride.id} className="rounded-xl border border-border bg-card p-2.5 sm:p-3">
                 <div className="flex items-start gap-3">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent font-display font-semibold text-accent-foreground tabular-nums">
                     {i + 1}

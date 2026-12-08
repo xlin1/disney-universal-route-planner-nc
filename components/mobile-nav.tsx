@@ -40,7 +40,7 @@ export function MobileNav({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur lg:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="mx-auto grid max-w-md grid-cols-2 gap-1 p-2">
+      <div className="mx-auto grid max-w-md grid-cols-2 gap-1 p-1.5">
         {items.map(({ key, label, detail, Icon }) => {
           const active = view === key
           return (
@@ -50,15 +50,15 @@ export function MobileNav({
               aria-current={active ? 'true' : undefined}
               onClick={() => onChange(key)}
               className={cn(
-                'flex min-h-14 flex-col items-center justify-center rounded-xl px-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'flex min-h-12 flex-col items-center justify-center rounded-xl px-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 active ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground',
               )}
             >
               <span className="inline-flex items-center gap-2">
-                <Icon className="size-5" aria-hidden="true" />
+                <Icon className="size-4" aria-hidden="true" />
                 {label}
               </span>
-              <span className="text-xs font-normal tabular-nums">{detail}</span>
+              <span className="text-[11px] font-normal leading-tight tabular-nums">{detail}</span>
             </button>
           )
         })}
