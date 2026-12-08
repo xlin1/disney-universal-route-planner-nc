@@ -86,6 +86,15 @@
   --sidebar-ring: #1f5156;
 }
 
+/* Keyboard focus ring for map markers, drawn around the round bubble instead of its square box. */
+.leaflet-marker-icon:focus-visible {
+  outline: none;
+}
+.leaflet-marker-icon:focus-visible > div {
+  outline: 3px solid var(--color-ring);
+  outline-offset: 3px;
+}
+
 /* Keep focused elements clear of the fixed bottom bar on phones. */
 html {
   scroll-padding-bottom: 6rem;

@@ -50,13 +50,8 @@ export function Dashboard() {
     if (!mapFull) return
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMapFull(false)
-    }
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = previous
-      window.removeEventListener('keydown', onKey)
     }
   }, [mapFull])
 
