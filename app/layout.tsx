@@ -7,9 +7,9 @@ const heading = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-head
 const body = Geist({ subsets: ['latin'], variable: '--font-body' })
 
 export const metadata: Metadata = {
-  title: 'Queue Compass | Live wait times and ride routes for Universal and Disney',
+  title: 'QueueZip | Live theme park wait times and ride routes',
   description:
-    'Live theme park wait times for Universal and Disneyland. Check off the rides you want and get the fastest order to ride them.',
+    'QueueZip shows live wait times for Universal and Disneyland parks. Check off the rides you want and get the fastest order to ride them.',
 }
 
 export const viewport: Viewport = {

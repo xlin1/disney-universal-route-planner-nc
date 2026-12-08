@@ -6,8 +6,8 @@ import { db } from '@/lib/db'
 export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: 'Usage and data | Queue Compass',
-  description: 'Live, aggregated usage numbers and wait-time history collected by Queue Compass.',
+  title: 'Usage and data | QueueZip',
+  description: 'Live, aggregated usage numbers and wait-time history collected by QueueZip.',
 }
 
 type Row = Record<string, string | number | null>
@@ -79,7 +79,7 @@ export default async function StatsPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:py-12">
       <header className="flex flex-col gap-2">
         <Link href="/" className="text-sm text-muted-foreground underline underline-offset-2">
-          Back to Queue Compass
+          Back to QueueZip
         </Link>
         <h1 className="font-display text-3xl font-semibold text-balance sm:text-4xl">Usage and data</h1>
         <p className="max-w-xl text-pretty text-muted-foreground">
