@@ -9,9 +9,12 @@ import type { Ride } from '@/lib/types'
 import type { Point } from '@/lib/route'
 import { RIDE_TYPE_LABEL } from '@/lib/ride-type'
 import { cn } from '@/lib/utils'
+import { BestTimeChart } from '@/components/best-time-chart'
 import { WaitBadge, isRideable } from '@/components/wait-badge'
 
 type Props = {
+  parkId: string
+  timezone: string
   rides: Ride[]
   selected: string[]
   /** ride ids in the order the optimized route visits them */
@@ -98,7 +101,11 @@ function RideSheet({
   onToggle,
   onClose,
   sheetRef,
+  parkId,
+  timezone,
 }: {
+  parkId: string
+  timezone: string
   ride: Ride
   selected: boolean
   onToggle: () => void
@@ -122,7 +129,7 @@ function RideSheet({
       tabIndex={-1}
       role="region"
       aria-label={`${ride.name} details`}
-      className="absolute inset-x-0 bottom-0 z-[1100] rounded-t-2xl border border-border bg-card p-4 shadow-xl outline-none sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-80 sm:rounded-2xl"
+      className="absolute inset-x-0 bottom-0 z-[1100] max-h-[80%] overflow-y-auto rounded-t-2xl border border-border bg-card p-4 shadow-xl outline-none sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-80 sm:rounded-2xl"
       style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
     >
       <div className="flex items-start gap-3">
@@ -160,11 +167,14 @@ function RideSheet({
           Directions
         </a>
       </div>
+      <BestTimeChart ride={ride} parkId={parkId} timezone={timezone} />
     </div>
   )
 }
 
 export default function ParkMap({
+  parkId,
+  timezone,
   rides,
   selected,
   routeIds,
@@ -425,6 +435,8 @@ export default function ParkMap({
           onToggle={() => onToggle(activeRide.id)}
           onClose={() => closeRide(true)}
           sheetRef={sheetRef}
+          parkId={parkId}
+          timezone={timezone}
         />
       )}
     </div>

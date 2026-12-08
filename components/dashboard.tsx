@@ -180,6 +180,14 @@ export function Dashboard() {
               <span className="font-semibold tabular-nums text-foreground">{computed.openCount}</span> rides
               running
             </span>
+            {data.closesAt !== null && (
+              <span className="text-muted-foreground">
+                Closes{' '}
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatClock(data.closesAt, data.timezone)}
+                </span>
+              </span>
+            )}
             {computed.avgWait !== null && (
               <span className="text-muted-foreground">
                 Avg wait{' '}
@@ -293,6 +301,8 @@ export function Dashboard() {
                 >
                   <ParkMap
                     key={parkId}
+                    parkId={parkId}
+                    timezone={data.timezone}
                     rides={data.rides}
                     selected={selected}
                     routeIds={computed.plan?.stops.map((s) => s.ride.id) ?? []}

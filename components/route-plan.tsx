@@ -71,6 +71,12 @@ export function RoutePlan({
               {formatDuration(plan.totalMin)}
               {saved >= 3 && `, about ${saved} min faster than the order you checked them in`}
             </p>
+            {closesAt !== null && overrun <= 0 && (
+              <p className="mt-1 text-sm text-primary-foreground/80">
+                Park closes at {formatClock(closesAt, timezone)}, about {formatDuration(-overrun)} after you
+                would finish.
+              </p>
+            )}
           </div>
 
           {closesAt !== null && overrun > 0 && (
