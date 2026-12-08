@@ -129,7 +129,7 @@ function RideSheet({
       tabIndex={-1}
       role="region"
       aria-label={`${ride.name} details`}
-      className="absolute inset-x-0 bottom-0 z-[1100] max-h-[80%] overflow-y-auto rounded-t-2xl border border-border bg-card p-4 shadow-xl outline-none sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-80 sm:rounded-2xl"
+      className="absolute inset-x-0 bottom-0 z-[1100] max-h-[80%] overflow-y-auto sm:max-h-[calc(100%-2rem)] rounded-t-2xl border border-border bg-card p-4 shadow-xl outline-none sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-80 sm:rounded-2xl"
       style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
     >
       <div className="flex items-start gap-3">

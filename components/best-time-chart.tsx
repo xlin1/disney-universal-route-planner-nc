@@ -78,7 +78,7 @@ export function BestTimeContent({ ride, parkId, timezone }: Props) {
             <LineChart data={rows} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
-              <YAxis tickLine={false} axisLine={false} width={32} unit="m" />
+              <YAxis tickLine={false} axisLine={false} width={42} unit="m" />
               <ChartTooltip content={<ChartTooltipContent />} />
               {hasHistory && (
                 <Line dataKey="typical" type="monotone" stroke="var(--color-typical)" strokeWidth={2.5} dot connectNulls />
