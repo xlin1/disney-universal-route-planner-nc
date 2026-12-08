@@ -12,6 +12,7 @@ export function RoutePlan({
   checkedOrderTotal,
   startLabel,
   nowMs,
+  closesAt,
   timezone,
   ridden,
   skipped,
@@ -22,6 +23,7 @@ export function RoutePlan({
   checkedOrderTotal: number | null
   startLabel: string
   nowMs: number
+  closesAt: number | null
   timezone: string
   ridden: Ride[]
   skipped: Ride[]
@@ -30,6 +32,12 @@ export function RoutePlan({
 }) {
   const saved =
     plan && checkedOrderTotal !== null ? Math.round(checkedOrderTotal - plan.totalMin) : 0
+
+  const minutesUntilClose = closesAt === null ? null : (closesAt - nowMs) / 60_000
+  const overrun = plan && minutesUntilClose !== null ? Math.round(plan.totalMin - minutesUntilClose) : 0
+  // You can't join a line after the park has closed.
+  const tooLate =
+    plan && minutesUntilClose !== null ? plan.stops.filter((s) => s.arriveAt > minutesUntilClose) : []
 
   return (
     <section aria-labelledby="route-heading" className="flex flex-col gap-4">
@@ -64,6 +72,19 @@ export function RoutePlan({
               {saved >= 3 && `, about ${saved} min faster than the order you checked them in`}
             </p>
           </div>
+
+          {closesAt !== null && overrun > 0 && (
+            <p role="status" className="rounded-xl border border-accent bg-accent/30 p-3 text-sm text-pretty">
+              The park closes at {formatClock(closesAt, timezone)}, and this plan runs about{' '}
+              {formatDuration(overrun)} past that.
+              {tooLate.length > 0 &&
+                ` You probably will not get to ${
+                  tooLate.length <= 3
+                    ? tooLate.map((s) => s.ride.name).join(', ')
+                    : `${tooLate.length} of the rides, starting with ${tooLate[0].ride.name}`
+                } in time.`}
+            </p>
+          )}
 
           <ol className="flex flex-col gap-2">
             <li className="px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">

@@ -82,7 +82,8 @@ export function Dashboard() {
   const computed = useMemo(() => {
     if (!data) return null
     const byId = new Map(data.rides.map((r) => [r.id, r]))
-    const nowMs = new Date(data.updatedAt).getTime()
+    // The API response can be a few minutes old, so plan from the real current time.
+    const nowMs = Date.now()
 
     const chosen = selected.map((id) => byId.get(id)).filter((r) => !!r)
     const rideable = chosen.filter(isRideable)
@@ -284,6 +285,7 @@ export function Dashboard() {
               checkedOrderTotal={computed.checkedOrderTotal}
               startLabel={computed.startLabel}
               nowMs={computed.nowMs}
+              closesAt={data.closesAt}
               timezone={data.timezone}
               ridden={computed.riddenRides}
               skipped={computed.skipped}
