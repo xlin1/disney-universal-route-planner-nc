@@ -267,6 +267,8 @@ export function Dashboard() {
 
             {layout === 'list' ? (
               <RideList
+                parkId={parkId}
+                timezone={data.timezone}
                 rides={data.rides}
                 selected={selected}
                 ridden={ridden}

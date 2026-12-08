@@ -27,21 +27,12 @@ async function fetchHistory(url: string): Promise<RideHistory> {
   return res.json()
 }
 
-export function BestTimeChart({
-  ride,
-  parkId,
-  timezone,
-}: {
-  ride: Ride
-  parkId: string
-  timezone: string
-}) {
-  const [open, setOpen] = useState(false)
-  const panelId = useId()
+type Props = { ride: Ride; parkId: string; timezone: string }
 
-  // Only fetch once someone asks to see the chart.
+/** The summary and chart. Mount it only when it should be visible: it fetches history on mount. */
+export function BestTimeContent({ ride, parkId, timezone }: Props) {
   const { data: history, error, isLoading } = useSWR<RideHistory>(
-    open ? `/api/history/${parkId}/${ride.id}` : null,
+    `/api/history/${parkId}/${ride.id}`,
     fetchHistory,
   )
 
@@ -64,6 +55,72 @@ export function BestTimeChart({
       ? 'The park forecast has no later hours today. Our own history for this ride is still building.'
       : 'No forecast or history for this ride yet. History builds up while the app runs.'
 
+  if (isLoading) return <p className="text-sm text-muted-foreground">Loading wait history</p>
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p role="status" className="text-sm text-pretty">
+        {summary}
+      </p>
+      {error && (
+        <p className="text-xs text-muted-foreground">
+          Saved history could not be loaded, so only the forecast is shown.
+        </p>
+      )}
+      {rows.length > 0 && (
+        <>
+          <ChartContainer
+            config={chartConfig}
+            className="aspect-auto h-44 w-full"
+            role="img"
+            aria-label={`Wait times by hour of day for ${ride.name}. ${summary}`}
+          >
+            <LineChart data={rows} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
+              <YAxis tickLine={false} axisLine={false} width={32} unit="m" />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              {hasHistory && (
+                <Line dataKey="typical" type="monotone" stroke="var(--color-typical)" strokeWidth={2.5} dot connectNulls />
+              )}
+              {hasForecast && (
+                <Line
+                  dataKey="forecast"
+                  type="monotone"
+                  stroke="var(--color-forecast)"
+                  strokeWidth={2}
+                  strokeDasharray="5 4"
+                  dot={false}
+                  connectNulls
+                />
+              )}
+            </LineChart>
+          </ChartContainer>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {hasHistory && (
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-0.5 w-4 bg-primary" />
+                Typical wait from saved readings
+              </li>
+            )}
+            {hasForecast && (
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-0.5 w-4 border-t-2 border-dashed border-wait-mid" />
+                Park forecast for today
+              </li>
+            )}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** A collapsible "Best time to ride" section, used inside the map's ride panel. */
+export function BestTimeChart(props: Props) {
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+
   return (
     <div className="mt-3 border-t border-border pt-3">
       <button
@@ -76,64 +133,8 @@ export function BestTimeChart({
         Best time to ride
         <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} aria-hidden="true" />
       </button>
-
-      <div id={panelId} hidden={!open} className="flex flex-col gap-2 pb-1">
-        {open && isLoading && <p className="text-sm text-muted-foreground">Loading wait history</p>}
-        {open && !isLoading && (
-          <>
-            <p role="status" className="text-sm text-pretty">
-              {summary}
-            </p>
-            {error && (
-              <p className="text-xs text-muted-foreground">Saved history could not be loaded, so only the forecast is shown.</p>
-            )}
-            {rows.length > 0 && (
-              <>
-                <ChartContainer
-                  config={chartConfig}
-                  className="aspect-auto h-44 w-full"
-                  role="img"
-                  aria-label={`Wait times by hour of day for ${ride.name}. ${summary}`}
-                >
-                  <LineChart data={rows} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-                    <CartesianGrid vertical={false} />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
-                    <YAxis tickLine={false} axisLine={false} width={32} unit="m" />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    {hasHistory && (
-                      <Line dataKey="typical" type="monotone" stroke="var(--color-typical)" strokeWidth={2.5} dot connectNulls />
-                    )}
-                    {hasForecast && (
-                      <Line
-                        dataKey="forecast"
-                        type="monotone"
-                        stroke="var(--color-forecast)"
-                        strokeWidth={2}
-                        strokeDasharray="5 4"
-                        dot={false}
-                        connectNulls
-                      />
-                    )}
-                  </LineChart>
-                </ChartContainer>
-                <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                  {hasHistory && (
-                    <li className="flex items-center gap-2">
-                      <span aria-hidden="true" className="h-0.5 w-4 bg-primary" />
-                      Typical wait from saved readings
-                    </li>
-                  )}
-                  {hasForecast && (
-                    <li className="flex items-center gap-2">
-                      <span aria-hidden="true" className="h-0.5 w-4 border-t-2 border-dashed border-wait-mid" />
-                      Park forecast for today
-                    </li>
-                  )}
-                </ul>
-              </>
-            )}
-          </>
-        )}
+      <div id={panelId} hidden={!open} className="pb-1">
+        {open && <BestTimeContent {...props} />}
       </div>
     </div>
   )
