@@ -1,0 +1,22 @@
+name: Save wait-time snapshot
+
+# Vercel's free plan only runs cron jobs once a day, so GitHub triggers the snapshot route instead.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call the snapshot route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://disney-universal-route-planner.vercel.app/api/cron/snapshot
