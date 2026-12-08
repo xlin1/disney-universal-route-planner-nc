@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import useSWR from 'swr'
 import { List, Map as MapIcon, RefreshCw } from 'lucide-react'
@@ -8,6 +8,7 @@ import { PARKS } from '@/lib/parks'
 import type { ParkData } from '@/lib/types'
 import { optimizeRoute, simulate } from '@/lib/route'
 import { formatClock } from '@/lib/format'
+import { track } from '@/lib/track'
 import { cn } from '@/lib/utils'
 import { MobileNav } from '@/components/mobile-nav'
 import { ParkSwitcher } from '@/components/park-switcher'
@@ -65,6 +66,7 @@ export function Dashboard() {
     update(setSelection, (cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
 
   const markRidden = (id: string) => {
+    track('ride_ridden', parkId)
     update(setRiddenMap, (cur) => [...cur.filter((x) => x !== id), id])
     update(setSelection, (cur) => cur.filter((x) => x !== id))
   }
@@ -112,6 +114,37 @@ export function Dashboard() {
   const park = PARKS.find((p) => p.id === parkId)!
   const planCount = computed?.plan?.stops.length ?? 0
 
+  useEffect(() => {
+    track('session_start')
+  }, [])
+
+  useEffect(() => {
+    if (layout === 'map') track('map_opened', parkId)
+  }, [layout, parkId])
+
+  // Count a route once per distinct set of checked rides, after the user stops tapping,
+  // not on every one-minute wait refresh.
+  const latestRoute = useRef<Record<string, number> | null>(null)
+  latestRoute.current =
+    computed?.plan && computed.checkedOrderTotal !== null
+      ? {
+          stops: computed.plan.stops.length,
+          totalMin: Math.round(computed.plan.totalMin),
+          minutesSaved: Math.round(computed.checkedOrderTotal - computed.plan.totalMin),
+        }
+      : null
+  const routeSignature = computed?.plan ? `${parkId}:${[...selected].sort().join(',')}` : null
+  const sentSignature = useRef<string | null>(null)
+  useEffect(() => {
+    if (!routeSignature) return
+    const timer = window.setTimeout(() => {
+      if (sentSignature.current === routeSignature || !latestRoute.current) return
+      sentSignature.current = routeSignature
+      track('route_generated', parkId, latestRoute.current)
+    }, 3000)
+    return () => window.clearTimeout(timer)
+  }, [routeSignature, parkId])
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-28 pt-5 sm:gap-6 sm:pt-10 lg:pb-10">
       <header className="flex flex-col gap-4">
@@ -128,6 +161,7 @@ export function Dashboard() {
         <ParkSwitcher
           value={parkId}
           onChange={(id) => {
+            if (id !== parkId) track('park_selected', id)
             setParkId(id)
             setView('rides')
             setFocusId(null)
