@@ -30,9 +30,30 @@ function normalizeStatus(status: string | undefined): RideStatus {
   return 'CLOSED'
 }
 
+type ApiScheduleEntry = { type?: string; openingTime?: string; closingTime?: string }
+
+/** Closing time of the operating window that contains `nowMs`, or null if there isn't one. */
+async function fetchClosingTime(parkId: string, nowMs: number): Promise<number | null> {
+  try {
+    const { schedule } = await getJson<{ schedule: ApiScheduleEntry[] }>(`/entity/${parkId}/schedule`, 3600)
+    let closesAt: number | null = null
+    for (const entry of schedule) {
+      if (entry.type !== 'OPERATING' || !entry.openingTime || !entry.closingTime) continue
+      const opens = new Date(entry.openingTime).getTime()
+      const closes = new Date(entry.closingTime).getTime()
+      if (Number.isNaN(opens) || Number.isNaN(closes)) continue
+      if (opens <= nowMs && nowMs < closes && (closesAt === null || closes > closesAt)) closesAt = closes
+    }
+    return closesAt
+  } catch {
+    // Hours are a nice-to-have; never fail the whole park because of them.
+    return null
+  }
+}
+
 export async function fetchPark(parkId: string): Promise<ParkData> {
   // Live wait times change constantly (cache 60s). Names and coordinates are stable (cache 1 day).
-  const [entity, children, live] = await Promise.all([
+  const [entity, children, live, closesAt] = await Promise.all([
     getJson<{
       name: string
       timezone: string
@@ -40,6 +61,7 @@ export async function fetchPark(parkId: string): Promise<ParkData> {
     }>(`/entity/${parkId}`, 86400),
     getJson<{ children: ApiChild[] }>(`/entity/${parkId}/children`, 86400),
     getJson<{ liveData: ApiLive[] }>(`/entity/${parkId}/live`, 60),
+    fetchClosingTime(parkId, Date.now()),
   ])
 
   const locations = new Map<string, { lat: number; lng: number }>()
@@ -86,6 +108,7 @@ export async function fetchPark(parkId: string): Promise<ParkData> {
       ? { lat: entity.location.latitude, lng: entity.location.longitude }
       : fallback,
     rides,
+    closesAt,
     updatedAt: new Date().toISOString(),
   }
 }

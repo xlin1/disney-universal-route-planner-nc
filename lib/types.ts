@@ -26,5 +26,7 @@ export type ParkData = {
   timezone: string
   entrance: { lat: number; lng: number }
   rides: Ride[]
+  /** Today's closing time in epoch ms, or null when the park is not in its operating window or hours are unknown. */
+  closesAt: number | null
   updatedAt: string
 }

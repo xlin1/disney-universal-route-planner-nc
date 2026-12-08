@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, MapPin, Search } from 'lucide-react'
+import { Check, Clock, MapPin, Search } from 'lucide-react'
+import { BestTimeContent } from '@/components/best-time-chart'
 import type { Ride } from '@/lib/types'
 import { RIDE_TYPE_LABEL, type RideType } from '@/lib/ride-type'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,8 @@ type SortKey = 'wait-asc' | 'wait-desc' | 'name' | 'type'
 const ROW_COLUMNS = 'grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_10rem_auto]'
 
 export function RideList({
+  parkId,
+  timezone,
   rides,
   selected,
   ridden,
@@ -21,6 +24,8 @@ export function RideList({
   onClear,
   onShowOnMap,
 }: {
+  parkId: string
+  timezone: string
   rides: Ride[]
   selected: string[]
   ridden: string[]
@@ -32,6 +37,7 @@ export function RideList({
   const [sort, setSort] = useState<SortKey>('wait-desc')
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<RideType | 'all'>('all')
+  const [chartRideId, setChartRideId] = useState<string | null>(null)
 
   const typesPresent = useMemo(() => {
     const set = new Set(rides.map((r) => r.type))
@@ -142,7 +148,7 @@ export function RideList({
           <div
             aria-hidden="true"
             className={cn(
-              'hidden gap-3 px-3 pr-14 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:grid',
+              'hidden gap-3 px-3 pr-26 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:grid',
               ROW_COLUMNS,
             )}
           >
@@ -157,61 +163,83 @@ export function RideList({
               const isDone = ridden.includes(ride.id)
               const open = isRideable(ride)
               return (
-                <li key={ride.id} className="flex items-stretch gap-2">
-                  <label
-                    className={cn(
-                      'grid min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                      ROW_COLUMNS,
-                      open ? 'cursor-pointer hover:border-primary/50' : 'cursor-not-allowed opacity-60',
-                      isSelected && open ? 'border-primary bg-secondary' : 'border-border',
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      className="peer sr-only"
-                      checked={isSelected && open}
-                      disabled={!open}
-                      onChange={() => onToggle(ride.id)}
-                    />
-                    <span
-                      aria-hidden="true"
+                <li key={ride.id} className="flex flex-col gap-2">
+                  <div className="flex items-stretch gap-2">
+                    <label
                       className={cn(
-                        'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
-                        isSelected && open
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-input bg-background text-transparent',
+                        'grid min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
+                        ROW_COLUMNS,
+                        open ? 'cursor-pointer hover:border-primary/50' : 'cursor-not-allowed opacity-60',
+                        isSelected && open ? 'border-primary bg-secondary' : 'border-border',
                       )}
                     >
-                      <Check className="size-4" strokeWidth={3} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="line-clamp-2 text-sm font-medium sm:line-clamp-1">{ride.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground sm:hidden">
-                        {RIDE_TYPE_LABEL[ride.type]}
-                        {isDone && ' · Ridden already'}
+                      <input
+                        type="checkbox"
+                        className="peer sr-only"
+                        checked={isSelected && open}
+                        disabled={!open}
+                        onChange={() => onToggle(ride.id)}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors',
+                          isSelected && open
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-input bg-background text-transparent',
+                        )}
+                      >
+                        <Check className="size-4" strokeWidth={3} />
                       </span>
-                      {isDone && (
-                        <span className="hidden text-xs font-medium text-muted-foreground sm:block">
-                          Ridden already
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 text-sm font-medium sm:line-clamp-1">{ride.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground sm:hidden">
+                          {RIDE_TYPE_LABEL[ride.type]}
+                          {isDone && ' · Ridden already'}
                         </span>
-                      )}
-                    </span>
-                    <span className="hidden sm:block">
-                      <span className="inline-block rounded-md bg-accent px-2 py-1 text-xs font-medium text-accent-foreground">
-                        {RIDE_TYPE_LABEL[ride.type]}
+                        {isDone && (
+                          <span className="hidden text-xs font-medium text-muted-foreground sm:block">
+                            Ridden already
+                          </span>
+                        )}
                       </span>
-                    </span>
-                    <WaitBadge ride={ride} />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => onShowOnMap(ride.id)}
-                    aria-label={`Show ${ride.name} on the map`}
-                    title="Show on map"
-                    className="flex w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    <MapPin className="size-5" aria-hidden="true" />
-                  </button>
+                      <span className="hidden sm:block">
+                        <span className="inline-block rounded-md bg-accent px-2 py-1 text-xs font-medium text-accent-foreground">
+                          {RIDE_TYPE_LABEL[ride.type]}
+                        </span>
+                      </span>
+                      <WaitBadge ride={ride} />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => onShowOnMap(ride.id)}
+                      aria-label={`Show ${ride.name} on the map`}
+                      title="Show on map"
+                      className="flex w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <MapPin className="size-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChartRideId((current) => (current === ride.id ? null : ride.id))}
+                      aria-expanded={chartRideId === ride.id}
+                      aria-label={`Best time to ride ${ride.name}`}
+                      title="Best time to ride"
+                      className={cn(
+                        'flex w-11 shrink-0 items-center justify-center rounded-xl border bg-card transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                        chartRideId === ride.id
+                          ? 'border-primary text-foreground'
+                          : 'border-border text-muted-foreground',
+                      )}
+                    >
+                      <Clock className="size-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  {chartRideId === ride.id && (
+                    <div className="rounded-xl border border-border bg-card p-3">
+                      <BestTimeContent ride={ride} parkId={parkId} timezone={timezone} />
+                    </div>
+                  )}
                 </li>
               )
             })}
