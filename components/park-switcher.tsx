@@ -6,15 +6,17 @@ import { cn } from '@/lib/utils'
 export function ParkSwitcher({
   value,
   onChange,
+  className,
 }: {
   value: string
   onChange: (id: string) => void
+  className?: string
 }) {
   return (
     <div
       role="radiogroup"
       aria-label="Choose a park"
-      className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2"
+      className={cn('grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2', className)}
     >
       {PARKS.map((park) => {
         const active = park.id === value
